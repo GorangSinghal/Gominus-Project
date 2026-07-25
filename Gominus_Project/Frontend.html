@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gominus Pizza - Order Online</title>
+    <!-- 1. Load the Tailwind CDN first -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Place the configuration *after* the CDN script loads -->
+    <script>
+        // Set up custom Tailwind colors for the brand look
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'gominus-red': '#C8102E', // Dominos Red
+                        'gominus-blue': '#006491', // Secondary Blue
+                        'gominus-green': '#1DB954', // A bright green for confirmation/success
+                        'gominus-gray': '#F2F2F2', // Light background
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        // --- ARCHITECTURAL NOTE ---
+        // This frontend simulates API calls to a conceptual PHP/MySQL backend server.
+        // It uses client-side state management for navigation (menu, payment, tracking).
+
+        // --- GLOBAL ASSETS ---
+        // Stable Base64 SVG Image for Pizzas (Guaranteed to load locally)
+        const PIZZA_IMAGE_BASE64 = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48c3R5bGU+LmF7ZmlsbDojZmZkMjYyO30uYntmaWxsOiNjNjMyMzM7fS5je2ZpbGw6IzY2NjY2Njt9PC9zdHlsZT48L2RlZnN+PHBhdGggY2xhc3M9ImEiIGQ9Ik00OTYsMjQ3LjA5QzQ4My44MiwyOTkuNTksNDM5LDM0MS41NSwzOTIuNjgsMzY1LjU1YTMwOC4wNSwzMDguMDUsMCwwLDAsLTM4LjY1LDMyLjc1QzMyOCw0MDQuMTIsMjg4LjE3LDQyMi4yNiwzMjcsNDg1LjExYy0uMTMuNzMtMS40NywyLTEsNS4xQzMyNiw0OTMuMTMsNDM1LjI4LDQxMy43Myw0MzEuMSw0MDcuNzNDNDMzLjIsNDE4LjgzLDUxMi41Miw0MTguNjMsNTEyLDI1NmMwLTEyLjY3LS40OS00OS40Ni0xNi0yMC4zMloiLz48cGF0aCBjbGFzcz0iYSIgZD0iTTQ5NS4wNywyNDUuMjNjLTEzLjM2LTMyLjkyLTM4LjE0LTc1LjE4LTc2LjU4LTEwNi4zNWEzNTguNDcsMzU4LjQ3LDAsMCwwLTc2LjYtMzYuMjgsMjQwLjI3LDI0MC4yNywwLDAsMS0xMTQuNDktMy43Yy02Ni4wOCwwLTExNi4zOC0xMi42NS0xMjguNzYtNTMuNDFjLS4yNi43My0xLjc4LDEuNTctMi4wNSwyLjQxQTM1Ni4xNCwzNTYuMTQsMCwwLDAsMTQ0LjI4LDc1LjUxYy01Mi40NCwzMS4yMS0xMTMuOTQsNjEuMDYtMTI2Ljc2LDE0Ni4yNWEyNDYuNjIsMjQ2LjYyLDAsMCwwLTIuNTgsMjkuMTljMCwxNTguMyw5OC4xNywyNzYuODksMjE1LjE0LDI3Ni44OUEyNTkuNzEsMjU5LjcxLDAsMCwwLDMyMy41LDE0OC4yN0EzNTguNzIsMzU4LjcyLDAsMCwxLDQ1OC40OSwyNTguNjUsNDk1LjEsMjQ1LjI5LDAsMCwwLDQ5NS4wNywyNDUuMjNaIi8+PHBhdGggY2xhc3M9ImIiIGQ9Ik01MTIsMjU2Yy0uNTItMTYyLjYzLTExMi4xMy0yNzQuMTQtMjUwLjg2LTI3NC4xNFMyLjExLDkzLjM3LDIsMjU2QzEuNDksNDE4LjYzLDExMy42MSw0OTkuMzIsMjU2LDUwMmMxNTguMywwLDI1NS41Mi04NC40NSwyNTYtMjQ2WiIvPjxwYXRoIGNsYXNzPSJhIiBkPSJNMzQ3LjY5LDEzMy45MmEzNjUuNjQsMzY1LjY0LDAsMCwxLTI3Ni43My01MC42NkwyNzQuNzIsODAuOTRjMTIuMzksMzEuNjQsNjYuNjMsMzUuNjQsMTE2LjM4LDM1LjY0YTM1OC40NywzNTguNDcsMCwwLDAsNzYuNiwzNi4yOFoiLz48cGF0aCBjbGFzcz0iYyIgZD0iTTE1Mi41NywzMzcuMjVMNDkuNjksMzE1LjE1QzY0LjQ1LDM0My45MSwxNzcuNjIsMzU4LjgsMTc3LjYyLDM1OC44WiIvPjxwYXRoIGNsYXNzPSJjIiBkZHBhdGggY2xhc3M9ImMiIGQ9Ik0xNTMuMywyMDguODJjLTUuNjMsMTEuODgtNDcuOCw0Ny40My03OS42MSwxOS45MkMtNDAuODYsMjYyLjM3LS4yLDMzLjY4LDEzNy42NSwyNy4xNFM0OTUuNywxLjc1LDQ5NSw0OS44MmMtLjM5LTU0LjI4LTEwNS00NC4xNS0xNTYuOS0zNy4xOFMyMDcuNDIsMTk2LDE1My4zLDIwOC44MlNaIi8+PHBhdGggY2xhc3M9ImIiIGQ9Ik0zMzguMSwzMi43NHMuOTEsMTkuODUsMjEuNTQsMzMuMjFhMzU4LjczLDM1OC43MywwLDAsMCwxMTEuNDgsNjEuMTZjMzguNDQsMzEuMTgsNjMuMjksNzMuNDQsNzYuNjMsMTA2LjM2LjQ5LDEwLjg4LDMtMjMyLjY0LTItMjU2QzQ5Ni4wNiwzNi45Myw0MzQuNzcsNDcuMzcsMzczLjYsNTAuNTViLTc4LjQ3LTMyLjM2LTMyLjM2LTc0LjgxLTQ0LjM1LTk0LjcyLTQ4LjUtMTMyLjY2LTU3LjMxLTE1My4zOC05OC41LTExMC40My02Ni42OC0xNDYuMjQtNzcuMjktMTc3Ljg0LTk4LjQ0LTIzMC4yOUMtMTg0LjIyLDE3OC4yLDEuMTcsMTQuOTMsMTM2LDE0LjUzLDE3NS43NCw0LjI2LDI2OC42NCwyNi42NiwzMzguMSwzMi43NFoiLz48L3N2Zz4=';
+        
+        // --- MOCK API ENDPOINTS & DATA ---
+        const MOCK_API_BASE = '/api/gominus'; // Conceptual API root
+        let MOCK_USER_ID = null; 
+        
+        // Placeholder for user orders (In a real system, this is fetched from MySQL via API)
+        let MOCK_ORDER_HISTORY = [];
+
+        // --- PIZZA DATA (Menu) - Updated for INR and Sizes ---
+        const PIZZA_MENU = [
+            { 
+                id: 'bbq_ckn', name: 'BBQ Chicken Pizza', category: 'Chicken', ingredients: 'Barbecued Chicken, Red Peppers, Onions, Barbecue Sauce', 
+                prices: { S: 249, M: 379, L: 499 }, // Prices in INR (₹)
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Smoky, tangy, and satisfying.'
+            },
+            { 
+                id: 'classic_dlx', name: 'Classic Deluxe', category: 'Classic', ingredients: 'Pepperoni, Mushrooms, Red Onions, Red Peppers, Bacon', 
+                prices: { S: 229, M: 359, L: 479 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'The timeless combination, perfected.'
+            },
+            { 
+                id: 'hawaiian', name: 'Hawaiian Delight', category: 'Classic', ingredients: 'Sliced Ham, Pineapple, Mozzarella Cheese', 
+                prices: { S: 199, M: 329, L: 449 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Sweet pineapple meets savory ham.'
+            },
+            { 
+                id: 'four_cheese', name: 'Four Cheese Feast', category: 'Veggie', ingredients: 'Ricotta, Gorgonzola, Mozzarella, Parmigiano Reggiano', 
+                prices: { S: 179, M: 299, L: 399 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'A creamy, cheesy masterpiece.'
+            },
+            { 
+                id: 'spicy_ital', name: 'Spicy Italian', category: 'Supreme', ingredients: 'Capocollo, Tomatoes, Goat Cheese, Artichokes, Peperoncini', 
+                prices: { S: 239, M: 369, L: 489 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Bold flavors with a kick.'
+            },
+            { 
+                id: 'peppr_salami', name: 'Pepperoni Salami', category: 'Classic', ingredients: 'Pepperoni, Salami, Mozzarella Cheese, Green Olives', 
+                prices: { S: 229, M: 359, L: 479 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Double the meat, double the deliciousness.'
+            },
+            { 
+                id: 'southw_ckn', name: 'Southwest Chicken', category: 'Chicken', ingredients: 'Chicken, Tomatoes, Red Peppers, Jalapeno Peppers, Corn, Cilantro', 
+                prices: { S: 249, M: 379, L: 499 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Zesty, fresh, and full of flavor.'
+            },
+            { 
+                id: 'garden_veg', name: 'Garden Veggie', category: 'Veggie', ingredients: 'Spinach, Mushrooms, Tomatoes, Green Olives, Feta Cheese', 
+                prices: { S: 189, M: 309, L: 409 }, 
+                image: PIZZA_IMAGE_BASE64, 
+                tagline: 'Fresh harvest on a crust.'
+            },
+        ];
+        
+        // --- APP STATE ---
+        const cart = [];
+        let isLoggedIn = false;
+        let currentPage = 'menu'; // menu | payment | tracking
+        let deliveryTimer = null;
+        let currentOrderId = null;
+        let isOrderLive = false; // New state to track if an order is currently being tracked
+        // Track the current elapsed time manually for fast-forwarding
+        let currentElapsedSeconds = 0; 
+
+        const DELIVERY_TIME_MINUTES = 30;
+        const TOTAL_DELIVERY_TIME_SECONDS = DELIVERY_TIME_MINUTES * 60; // 1800 seconds
+
+        // --- UTILITY FUNCTIONS ---
+        
+        function formatCurrency(amount) {
+            // Updated to format for Indian Rupees (₹)
+            return '₹' + parseFloat(amount).toFixed(0); 
+        }
+
+        function showMessage(text, type = 'success') {
+            const container = document.getElementById('message-container');
+            container.textContent = text;
+            container.className = `fixed bottom-4 right-4 p-3 rounded-xl shadow-xl text-white z-50 transition-transform transform ${type === 'success' ? 'bg-gominus-green' : 'bg-gominus-red'} translate-y-0`;
+            setTimeout(() => {
+                container.className = `fixed bottom-4 right-4 p-3 rounded-xl shadow-xl text-white z-50 transition-transform transform translate-y-20`;
+            }, 3000);
+        }
+
+        function navigateTo(page) {
+            currentPage = page;
+            renderApp();
+            // Scroll to top when changing views
+            window.scrollTo(0, 0); 
+        }
+
+        // --- LOGIN/AUTH LOGIC ---
+
+        function showLoginModal(show = true) {
+            const modal = document.getElementById('login-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            } else {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        function performLogin() {
+            const username = document.getElementById('username-input').value.trim();
+            const loginError = document.getElementById('login-error');
+
+            if (!username) {
+                loginError.textContent = "Please enter a username.";
+                return;
+            }
+
+            // Mock successful login
+            MOCK_USER_ID = `USER-${username.toUpperCase()}`;
+            isLoggedIn = true;
+            cart.length = 0;
+            MOCK_ORDER_HISTORY.length = 0;
+            
+            // Clear any previous tracking state
+            isOrderLive = false;
+            currentOrderId = null;
+            currentElapsedSeconds = 0; // Reset time
+
+            showLoginModal(false);
+            renderApp();
+            showMessage(`Welcome back, ${username}!`, 'success');
+        }
+
+        function logout() {
+            MOCK_USER_ID = null;
+            isLoggedIn = false;
+            cart.length = 0;
+            MOCK_ORDER_HISTORY.length = 0;
+            isOrderLive = false;
+            clearInterval(deliveryTimer);
+            currentElapsedSeconds = 0; // Reset time
+            navigateTo('menu'); // Navigate back to menu (which will show login prompt)
+            showMessage("You have been logged out.", 'error');
+        }
+
+        // --- ORDER WORKFLOW LOGIC ---
+
+        // 1. Triggered by 'Place Order' button
+        async function placeOrder() {
+            if (cart.length === 0) {
+                showMessage("Your cart is empty! Add some Gominus first.", 'error');
+                return;
+            }
+            if (!isLoggedIn) {
+                showMessage("Please log in to place an order.", 'error');
+                showLoginModal();
+                return;
+            }
+            
+            // Navigate to payment page
+            navigateTo('payment');
+        }
+
+        // 2. Triggered by payment option selection on the payment page
+        function completePayment(method) {
+            const paymentButton = document.getElementById('payment-section').querySelector('button[disabled]');
+            if (paymentButton) paymentButton.disabled = true;
+
+            // --- CONCEPTUAL API CALL TO MYSQL BACKEND ---
+            /* In a real system, you'd make an API call here to process the payment 
+                and insert the order into the 'orders' and 'order_details' MySQL tables.
+                The API would return the new orderId.
+            */
+            
+            // --- MOCK SUCCESS AND NAVIGATE TO TRACKING ---
+            const newOrderId = Math.floor(Math.random() * 90000) + 10000;
+            currentOrderId = newOrderId;
+            isOrderLive = true;
+            currentElapsedSeconds = 0; // Start timer from zero
+
+            // Save order data to mock history immediately upon payment success
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const orderData = {
+                order_id: newOrderId,
+                order_datetime: new Date().toLocaleString(),
+                total: total,
+                items: JSON.parse(JSON.stringify(cart))
+            };
+            MOCK_ORDER_HISTORY.unshift(orderData);
+            cart.length = 0; // Clear cart after payment
+
+            showMessage(`Payment via ${method} successful! Starting delivery tracking.`, 'success');
+            navigateTo('tracking');
+            startTrackingTimer();
+        }
+
+        // --- TRACKING LOGIC (Using guaranteed HTML/CSS for visuals) ---
+
+        // Define tracking visuals using HTML/Emoji/CSS classes (no external links)
+        function getMapVisual(type) {
+            const visuals = {
+                'stage0': { 
+                    content: '<h1>🍕 ORDER RECEIVED</h1>', 
+                    color: 'bg-gominus-red', 
+                    emoji: '✅' 
+                },
+                'stage1': { 
+                    // Animated text/emoji for 'Preparing' stage
+                    content: `<div class="animate-pulse text-4xl text-yellow-600 font-extrabold flex flex-col items-center justify-center h-full">
+                                👨‍🍳 ORDER PREPARING... ♨️
+                                <span class="text-xl mt-2 text-gray-700">The heat is on!</span>
+                              </div>`, 
+                    color: 'bg-yellow-100', 
+                    emoji: '👨‍🍳' 
+                },
+                'stage2': { 
+                    // Animated text/emoji for 'Out for Delivery' (simulating map movement)
+                    content: `<div class="animate-bounce-h text-4xl text-gominus-blue font-extrabold flex flex-col items-center justify-center h-full">
+                                🛵 OUT FOR DELIVERY
+                                <span class="text-xl mt-2 text-gray-700">Driver En Route to You!</span>
+                              </div>`, 
+                    color: 'bg-gominus-blue/10', 
+                    emoji: '🛵' 
+                },
+                'stage3': { 
+                    // Simple blue background for proximity feel
+                    content: '<h1>🏠 NEARBY!</h1><span class="text-xl">Just around the corner.</span>', 
+                    color: 'bg-gominus-blue', 
+                    emoji: '📍' 
+                },
+                'delivered': { 
+                    content: '<h1>🎉 DELIVERED</h1>', 
+                    color: 'bg-gray-700', 
+                    emoji: '📦' 
+                },
+            };
+            return visuals[type] || visuals['stage0'];
+        }
+        
+        function createConfetti() {
+            const confettiColors = ['#C8102E', '#006491', '#FFC72C', '#1DB954', '#FFFFFF'];
+            const banner = document.getElementById('celebration-banner');
+            banner.innerHTML = ''; // Clear previous confetti
+
+            // Changed animation class from animate-bounce to marquee-up
+            const textDiv = document.createElement('div');
+            // Ensure the text container covers the whole screen to control the marquee effect
+            textDiv.className = 'absolute inset-0 flex items-end justify-center overflow-hidden'; 
+            textDiv.style.zIndex = 50;
+            textDiv.innerHTML = `
+                <div class="bg-gominus-green/90 text-white p-6 rounded-2xl shadow-2xl text-4xl font-extrabold animate-marquee-up" 
+                     style="margin-bottom: 50vh;">
+                    🎉 DELIVERED! Enjoy Your Gominus! 🍕
+                </div>
+            `;
+            banner.appendChild(textDiv);
+
+
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = `${Math.random() * 100}vw`;
+                confetti.style.animationDelay = `${Math.random() * -4}s`; // Start at different times
+                confetti.style.setProperty('--color', confettiColors[Math.floor(Math.random() * confettiColors.length)]);
+                confetti.style.animationDuration = `${Math.random() * 2 + 3}s`; // Vary duration
+                confetti.style.transform = `scale(${Math.random() * 1 + 0.5})`;
+                banner.appendChild(confetti);
+            }
+        }
+
+        // Core function to update the tracker based on elapsed time
+        function updateTrackerDisplay(elapsedSeconds) {
+            const secondsRemaining = TOTAL_DELIVERY_TIME_SECONDS - elapsedSeconds;
+            
+            const timerDisplay = document.getElementById('delivery-timer');
+            const mapStatus = document.getElementById('map-status');
+            const banner = document.getElementById('celebration-banner');
+            const progressBar = document.getElementById('progress-indicator');
+            const mapVisualContainer = document.getElementById('delivery-map-visual'); // Updated to use a div
+            
+            if (secondsRemaining <= 0) {
+                // Delivery complete
+                clearInterval(deliveryTimer);
+                deliveryTimer = null; // Stop interval
+                isOrderLive = false;
+                timerDisplay.textContent = 'Delivered!';
+                mapStatus.textContent = 'Enjoy your Gominus Pizza!';
+                
+                const deliveredVisual = getMapVisual('delivered');
+                // The delivered visual needs text to be visible, hence text-white here
+                mapVisualContainer.className = `w-full h-48 flex items-center justify-center text-white text-3xl font-bold ${deliveredVisual.color} rounded-xl`;
+                mapVisualContainer.innerHTML = deliveredVisual.content;
+                
+                banner.classList.remove('hidden');
+                createConfetti(); 
+                renderApp(); // Update menu/cart view to remove live tracking prompt
+                progressBar.style.width = '100%'; // Final state
+                return;
+            }
+
+            const minutes = Math.floor(secondsRemaining / 60);
+            const seconds = secondsRemaining % 60;
+            
+            timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')} remaining`;
+            
+            // Progress Bar Update
+            const progressPercent = (elapsedSeconds / TOTAL_DELIVERY_TIME_SECONDS) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+
+            // Status and Map Stage Update (Simulating Domino's stages)
+            let status = '';
+            let mapType = 'stage0'; 
+
+            const totalSeconds = TOTAL_DELIVERY_TIME_SECONDS;
+            const elapsed = elapsedSeconds;
+
+            if (elapsed < totalSeconds * (10 / 30)) { // 0-10 min (33%) -> Preparing
+                status = 'Stage 1: Order is being prepared and baked!';
+                mapType = 'stage1';
+            } else if (elapsed < totalSeconds * (20 / 30)) { // 10-20 min (66%) -> Out for Delivery
+                status = 'Stage 2: Out for Delivery! Your driver is on the way.';
+                mapType = 'stage2';
+            } else { // 20-30 min -> Nearby
+                status = 'Stage 3: Delivery is very close! Get ready.';
+                mapType = 'stage3';
+            }
+
+            mapStatus.textContent = status;
+            
+            const currentVisual = getMapVisual(mapType);
+            
+            // Handle text color based on background (stage 1 is yellow, so text should be dark)
+            const textColor = (mapType === 'stage1' || mapType === 'stage2') ? 'text-gray-900' : 'text-white';
+
+            mapVisualContainer.className = `w-full h-48 flex items-center justify-center text-center ${currentVisual.color} ${textColor} rounded-xl`;
+            mapVisualContainer.innerHTML = currentVisual.content;
+
+            banner.classList.add('hidden');
+        }
+
+        // Function to handle the actual timer interval
+        function startTrackingTimer() {
+            clearInterval(deliveryTimer);
+            
+            // Set initial order ID display
+            document.getElementById('tracking-order-id').textContent = currentOrderId;
+            document.getElementById('celebration-banner').classList.add('hidden'); // Hide banner initially
+            document.getElementById('celebration-banner').innerHTML = ''; // Clear confetti elements
+
+            const updateTimer = () => {
+                currentElapsedSeconds++;
+                updateTrackerDisplay(currentElapsedSeconds);
+            };
+
+            updateTrackerDisplay(currentElapsedSeconds); // Initial call
+            
+            // Only start the real-time interval if the order is live and not finished
+            if (isOrderLive) {
+                deliveryTimer = setInterval(updateTimer, 1000);
+            }
+        }
+        
+        // New function for fast-forwarding the timer
+        function fastForward() {
+            const inputElement = document.getElementById('fast-forward-input');
+            let newElapsedSeconds = parseInt(inputElement.value);
+
+            if (isNaN(newElapsedSeconds) || newElapsedSeconds < 0) {
+                showMessage("Please enter a valid number of seconds.", 'error');
+                return;
+            }
+            
+            // Clamp value to total time (1800 seconds)
+            if (newElapsedSeconds > TOTAL_DELIVERY_TIME_SECONDS) {
+                newElapsedSeconds = TOTAL_DELIVERY_TIME_SECONDS;
+            }
+
+            // Stop the existing timer, set the new elapsed time, and restart the display/timer
+            clearInterval(deliveryTimer);
+            currentElapsedSeconds = newElapsedSeconds;
+            
+            if (currentElapsedSeconds < TOTAL_DELIVERY_TIME_SECONDS) {
+                // If not delivered, restart the countdown
+                startTrackingTimer();
+                showMessage(`Fast-forwarded to ${currentElapsedSeconds} seconds elapsed.`, 'success');
+            } else {
+                // If delivered, trigger the final delivery sequence
+                updateTrackerDisplay(currentElapsedSeconds);
+                showMessage("Order marked as Delivered!", 'success');
+            }
+        }
+
+        // --- DATA RENDERING FUNCTIONS ---
+
+        // Function to determine a mock stage for past orders
+        function getMockPastOrderStatus(orderIndex) {
+            // Assign a fixed status based on index for demonstration:
+            if (orderIndex === 0) {
+                return { status: 'Preparing', color: 'text-gominus-red', border: 'border-gominus-red' };
+            } else if (orderIndex === 1) {
+                return { status: 'On the Way', color: 'text-gominus-blue', border: 'border-gominus-blue' };
+            } else {
+                return { status: 'Delivered', color: 'text-gominus-green', border: 'border-gominus-green' };
+            }
+        }
+
+
+        async function renderPastOrders() {
+            const ordersList = document.getElementById('past-orders-list');
+            ordersList.innerHTML = '<p class="text-gray-500 italic p-4">Loading history via API...</p>';
+            
+            if (!isLoggedIn) {
+                 ordersList.innerHTML = '<p class="text-gray-500 italic p-4">Sign in to view past orders.</p>';
+                 return;
+            }
+
+            try {
+                // MOCK data retrieval
+                if (MOCK_ORDER_HISTORY.length === 0) {
+                    ordersList.innerHTML = '<p class="text-gray-500 italic p-4">No past orders found.</p>';
+                    return;
+                }
+                
+                // Add a button to go back to live tracking if an order is active
+                let liveTrackingButton = '';
+                if (isOrderLive && currentPage !== 'tracking' && currentOrderId) {
+                     liveTrackingButton = `
+                        <button onclick="navigateTo('tracking')" 
+                                class="w-full mt-4 py-2 bg-gominus-green text-white font-semibold rounded-lg hover:bg-gominus-blue transition">
+                            View Live Order #${String(currentOrderId).substring(0, 8)} Tracking
+                        </button>
+                    `;
+                }
+
+
+                ordersList.innerHTML = liveTrackingButton; // Insert button or empty string
+                
+                MOCK_ORDER_HISTORY.forEach((order, index) => {
+                    const orderId = order.order_id;
+                    const date = order.order_datetime;
+                    const total = order.total;
+                    
+                    // Get mock status for past orders
+                    const { status, color, border } = getMockPastOrderStatus(index);
+
+                    const itemsHtml = order.items.map(item => 
+                        `<li class="text-sm text-gray-600">${item.quantity} x ${item.name} @ ${formatCurrency(item.price)}</li>`
+                    ).join('');
+
+                    const li = document.createElement('li');
+                    li.className = `bg-white p-4 rounded-xl shadow-md border-l-4 ${border} mb-3`;
+                    li.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="font-bold text-lg text-gominus-blue">Order ID: ${String(orderId).substring(0, 8)}</p>
+                            <p class="font-bold ${color} text-sm px-2 py-1 rounded-full bg-gray-100">${status}</p>
+                        </div>
+                        <p class="text-xs text-gray-400">Time: ${date}</p>
+                        <p class="font-semibold mt-2">Total: <span class="text-gominus-green">${formatCurrency(total)}</span></p>
+                        <ul class="list-disc ml-5 mt-2 space-y-0.5">${itemsHtml}</ul>
+                    `;
+                    ordersList.appendChild(li);
+                });
+
+            } catch (error) {
+                console.error("Error fetching past orders (API Mockup):", error);
+                ordersList.innerHTML = `<p class="text-gominus-red p-4">Error loading history via API: ${error.message}</p>`;
+            }
+        }
+
+        // Updated function to handle size selection
+        function addToCart(baseId, size) {
+            if (!isLoggedIn) {
+                showMessage("Please log in to start an order.", 'error');
+                showLoginModal();
+                return;
+            }
+            const basePizza = PIZZA_MENU.find(p => p.id === baseId);
+            if (!basePizza || !basePizza.prices[size]) return;
+            
+            const itemKey = `${baseId}_${size}`;
+            const price = basePizza.prices[size];
+            const name = `${basePizza.name} (${size})`;
+
+            const existingItem = cart.find(item => item.key === itemKey);
+            
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ 
+                    key: itemKey, 
+                    id: baseId, 
+                    name: name,
+                    size: size,
+                    price: price, // Now an integer representing INR
+                    quantity: 1 
+                });
+            }
+            showMessage(`${name} added to cart!`);
+            renderCart();
+        }
+
+        function updateCartQuantity(index, newQuantity) {
+            if (!isLoggedIn) return;
+            if (newQuantity <= 0) {
+                cart.splice(index, 1);
+            } else {
+                cart[index].quantity = newQuantity;
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const cartContainer = document.getElementById('cart-items');
+            const cartTotal = document.getElementById('cart-total');
+            const cartCount = document.getElementById('cart-count');
+            const liveTrackingPrompt = document.getElementById('live-tracking-prompt');
+            
+            // Show live order prompt if active
+            if (isOrderLive && currentOrderId) {
+                liveTrackingPrompt.classList.remove('hidden');
+                liveTrackingPrompt.innerHTML = `
+                    <div class="p-4 mb-4 bg-gominus-blue/10 border-l-4 border-gominus-blue rounded-lg">
+                        <p class="font-semibold text-gominus-blue">Your order is cooking!</p>
+                        <button onclick="navigateTo('tracking')" class="text-sm font-bold underline hover:no-underline">
+                            Track Order #${String(currentOrderId).substring(0, 8)} Live
+                        </button>
+                    </div>
+                `;
+            } else {
+                liveTrackingPrompt.classList.add('hidden');
+            }
+
+
+            cartContainer.innerHTML = '';
+            
+            if (cart.length === 0) {
+                cartContainer.innerHTML = '<p class="text-center text-gray-500 italic p-4">Your cart is empty. Start ordering!</p>';
+                cartTotal.textContent = formatCurrency(0);
+                cartCount.textContent = 0;
+                document.getElementById('place-order-btn').disabled = true;
+                return;
+            }
+            
+            document.getElementById('place-order-btn').disabled = false;
+            let total = 0;
+            
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0';
+                itemDiv.innerHTML = `
+                    <div class="flex-grow">
+                        <p class="font-semibold text-gray-800">${item.name}</p>
+                        <p class="text-xs text-gray-500">${formatCurrency(item.price)} each</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button class="text-gominus-red hover:text-gominus-blue font-bold w-6 h-6 rounded-full bg-gominus-red/10 transition flex items-center justify-center" 
+                                onclick="updateCartQuantity(${index}, ${item.quantity - 1})">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                            </svg>
+                        </button>
+                        <span class="w-6 text-center font-bold text-gray-700">${item.quantity}</span>
+                        <button class="text-gominus-green hover:text-gominus-blue font-bold w-6 h-6 rounded-full bg-gominus-green/10 transition flex items-center justify-center" 
+                                onclick="updateCartQuantity(${index}, ${item.quantity + 1})">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                cartContainer.appendChild(itemDiv);
+            });
+            
+            cartTotal.textContent = formatCurrency(total);
+            cartCount.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+        }
+        
+        function renderMenu() {
+            const menuContainer = document.getElementById('pizza-menu');
+            
+            if (!isLoggedIn) {
+                menuContainer.innerHTML = `
+                    <div class="text-center py-20 bg-white rounded-xl shadow-lg border-t-4 border-gominus-red/50">
+                        <h3 class="text-3xl font-bold text-gray-800 mb-4">Please Log In to View the Menu</h3>
+                        <p class="text-lg text-gray-600 mb-6">You need to sign in to start your Gominus order.</p>
+                        <button onclick="showLoginModal()" class="bg-gominus-red text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-gominus-blue transition transform hover:scale-105">
+                            Sign In Now
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            menuContainer.innerHTML = '';
+
+            const categories = {};
+            PIZZA_MENU.forEach(pizza => {
+                if (!categories[pizza.category]) {
+                    categories[pizza.category] = [];
+                }
+                categories[pizza.category].push(pizza);
+            });
+            
+            for (const category in categories) {
+                // Category Section
+                const section = document.createElement('section');
+                section.className = 'mb-10';
+
+                // Category Header
+                const header = document.createElement('h2');
+                header.className = 'text-4xl font-extrabold text-gominus-red mb-6 border-b-4 border-gominus-red/20 pb-2 capitalize';
+                header.textContent = `${category} Pizzas`;
+                section.appendChild(header);
+
+                // Pizzas Grid - Adjusted for better visual size
+                const grid = document.createElement('div');
+                grid.className = 'grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6'; 
+                
+                categories[category].forEach(pizza => {
+                    const pizzaCard = document.createElement('div');
+                    pizzaCard.className = 'bg-white p-6 rounded-xl shadow-xl hover:shadow-2xl transition-shadow duration-300 flex flex-col justify-between border-t-8 border-gominus-red/70 overflow-hidden'; // Stronger card style
+                    
+                    // Generate Size Buttons
+                    const sizeButtons = Object.entries(pizza.prices).map(([size, price]) => 
+                        `<button class="size-btn py-1 px-3 rounded-full font-bold text-sm bg-gominus-gray text-gray-700 hover:bg-gominus-red hover:text-white transition duration-200"
+                                 onclick="addToCart('${pizza.id}', '${size}')">
+                            ${size} ${formatCurrency(price)}
+                        </button>`
+                    ).join('');
+
+
+                    pizzaCard.innerHTML = `
+                        <div class="mb-4">
+                            <div class="h-48 mb-4 rounded-lg overflow-hidden border-b-2 border-gominus-red/30 bg-gominus-gray flex items-center justify-center">
+                                <img src="${pizza.image}" alt="${pizza.name}" class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-500">
+                            </div>
+                            <h3 class="text-2xl font-black text-gray-900 mb-1">${pizza.name}</h3>
+                            <p class="text-sm text-gominus-blue mb-3 italic font-semibold">${pizza.tagline}</p>
+                            <p class="text-sm text-gray-600">${pizza.ingredients}</p>
+                        </div>
+                        <div class="mt-auto pt-3 border-t border-gray-100">
+                            <p class="text-lg font-bold mb-3 text-gominus-red">Select Your Size:</p>
+                            <div class="flex flex-wrap gap-2 size-options">${sizeButtons}</div>
+                        </div>
+                    `;
+                    grid.appendChild(pizzaCard);
+                });
+
+                section.appendChild(grid);
+                menuContainer.appendChild(section);
+            }
+        }
+
+        function updateHeaderButtons() {
+            const headerActions = document.getElementById('header-actions');
+            headerActions.innerHTML = '';
+            
+            if (isLoggedIn) {
+                 // Logged In State
+                 document.getElementById('user-id-display').textContent = `Mock User: ${MOCK_USER_ID}`;
+                 headerActions.innerHTML = `
+                    <button onclick="logout()" class="bg-white text-gominus-red font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-100 transition">
+                        Logout
+                    </button>
+                 `;
+            } else {
+                 // Logged Out State
+                 document.getElementById('user-id-display').textContent = `Status: Logged Out`;
+                 headerActions.innerHTML = `
+                    <button onclick="showLoginModal()" class="bg-white text-gominus-red font-semibold py-2 px-4 rounded-full shadow-md hover:bg-gray-100 transition">
+                        Sign In / Register
+                    </button>
+                 `;
+            }
+        }
+        
+        function renderApp() {
+            const appContainer = document.getElementById('app-container');
+            const menuSection = document.getElementById('menu-section');
+            const cartAside = document.getElementById('cart-aside');
+            const paymentSection = document.getElementById('payment-section');
+            const trackingSection = document.getElementById('tracking-section');
+
+            // Hide all sections initially
+            [menuSection, cartAside, paymentSection, trackingSection].forEach(el => el.classList.add('hidden'));
+
+            // Reset grid layout for single column pages
+            appContainer.classList.remove('lg:grid-cols-3');
+            appContainer.classList.add('grid-cols-1');
+
+            // Render based on currentPage
+            if (currentPage === 'menu') {
+                menuSection.classList.remove('hidden');
+                cartAside.classList.remove('hidden');
+                appContainer.classList.add('lg:grid-cols-3'); // Re-enable menu layout
+                
+                renderMenu(); 
+                renderCart();
+                renderPastOrders();
+            } else if (currentPage === 'payment') {
+                paymentSection.classList.remove('hidden');
+                // Set the total on the payment screen
+                document.getElementById('payment-total-display').textContent = document.getElementById('cart-total').textContent;
+
+            } else if (currentPage === 'tracking') {
+                trackingSection.classList.remove('hidden');
+                
+                // Clear the interval if one is running, then display current state
+                clearInterval(deliveryTimer);
+                
+                // The timer and map are initialized in completePayment() if navigating here from payment, 
+                // but if navigating back, we ensure the timer is running.
+                if (isOrderLive) {
+                     startTrackingTimer(); // Restart timer if page was reloaded or navigated back to menu and came back.
+                }
+                document.getElementById('tracking-order-id').textContent = currentOrderId;
+            }
+            
+            updateHeaderButtons();
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+        }
+        
+        // --- INITIALIZATION ---
+        window.addToCart = addToCart;
+        window.updateCartQuantity = updateCartQuantity;
+        window.placeOrder = placeOrder;
+        window.showLoginModal = showLoginModal;
+        window.performLogin = performLogin;
+        window.logout = logout;
+        window.completePayment = completePayment;
+        window.navigateTo = navigateTo; // Make navigateTo globally accessible
+        window.fastForward = fastForward; // Make fastForward globally accessible
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initially prompt for login
+            showLoginModal();
+            // renderApp is called after successful login
+        });
+
+    </script>
+    <style>
+        /* Custom CSS for a Dominos-like feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7; /* Light grey background */
+        }
+        .header-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+        /* Ensure the main grid layout is responsive */
+        .main-grid {
+             grid-template-columns: 1fr; /* Mobile first: single column */
+        }
+        @media (min-width: 1024px) {
+            .main-grid.lg\:grid-cols-3 {
+                grid-template-columns: 2fr 1fr; /* Desktop: 2/3 menu, 1/3 sidebar */
+            }
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.75);
+        }
+        /* Style for size buttons */
+        .size-options .size-btn {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 2px solid #ccc;
+            line-height: 1;
+            padding: 8px 12px;
+        }
+        .size-options .size-btn:hover {
+            background-color: #ddd;
+            border-color: #C8102E;
+        }
+
+        /* Confetti Animation Setup */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg) scale(0.5); opacity: 0; }
+        }
+        .confetti {
+            position: fixed; /* Use fixed so it fills the screen regardless of scroll */
+            width: 10px;
+            height: 10px;
+            background-color: var(--color);
+            border-radius: 2px;
+            opacity: 0;
+            animation: confetti-fall var(--duration) linear infinite;
+            z-index: 45; /* Below the text, above the backdrop */
+            pointer-events: none;
+        }
+        /* Custom animation for delivery stage 2 (simulating movement) */
+        @keyframes bounce-h {
+            0%, 100% { transform: translateX(-5%); }
+            50% { transform: translateX(5%); }
+        }
+        .animate-bounce-h {
+            animation: bounce-h 2s infinite ease-in-out;
+        }
+        /* NEW: Marquee up animation for delivered text */
+        @keyframes marquee-up {
+            0% { 
+                /* Start off-screen at the bottom */
+                transform: translateY(100vh); 
+            }
+            100% { 
+                /* FIX: Use an absolute pixel value or percentage to ensure it moves far enough. 
+                   Set it to move up 50vh (half the viewport height) plus a negative translate 
+                   to center the box vertically. */
+                transform: translateY(50vh); 
+            }
+        }
+        .animate-marquee-up {
+            animation: marquee-up 1.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="modal-backdrop absolute inset-0"></div>
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md z-10 transform transition-all duration-300 scale-100 border-t-8 border-gominus-red">
+            <h2 class="text-3xl font-bold text-gominus-red mb-6 text-center">Gominus Login</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="username-input" class="block text-sm font-medium text-gray-700 mb-1">Username (e.g., JaneDoe)</label>
+                    <input type="text" id="username-input" placeholder="Enter any username to mock login" 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-gominus-red focus:border-gominus-red">
+                </div>
+                <div>
+                    <label for="password-input" class="block text-sm font-medium text-gray-700 mb-1">Password (Any value)</label>
+                    <input type="password" id="password-input" placeholder="Password (mocked)" 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-gominus-red focus:border-gominus-red">
+                </div>
+                <p id="login-error" class="text-gominus-red text-sm font-semibold h-4"></p>
+                <button onclick="performLogin()" 
+                        class="w-full py-3 bg-gominus-red text-white text-lg font-bold rounded-full shadow-lg hover:bg-gominus-blue transition transform hover:scale-[1.01] active:scale-100">
+                    Sign In
+                </button>
+            </div>
+            <p class="text-center text-sm text-gray-500 mt-4">
+                This simulates the backend login against the MySQL 
+                <span class="font-semibold">users</span> table described in <span class="font-semibold">gominus_mysql_setup.sql</span>.
+            </p>
+        </div>
+    </div>
+    
+    <!-- Message Container -->
+    <div id="message-container" class="fixed bottom-4 right-4 p-3 rounded-xl shadow-xl text-white z-50 transition-transform transform translate-y-20"></div>
+
+    <!-- Header -->
+    <header class="bg-gominus-red text-white p-4 header-shadow sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <h1 class="text-4xl font-black tracking-tighter mb-2 md:mb-0">Gominus Pizza</h1>
+            <div class="flex items-center space-x-4">
+                <p id="user-id-display" class="text-sm text-red-200">Loading User...</p>
+                <div id="header-actions">
+                    <!-- Login/Logout buttons injected here -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="max-w-7xl mx-auto p-4 md:p-8">
+        
+        <!-- Loading State -->
+        <div id="loading-state" class="text-center py-20 text-xl font-semibold text-gray-600">
+            Initializing Gominus services...
+        </div>
+
+        <!-- App Container (Controls visibility of all sections) -->
+        <div id="app-container" class="main-grid gap-8 hidden">
+            
+            <!-- 1. Menu Section (Visible with Cart on 'menu' page) -->
+            <section id="menu-section" class="lg:col-span-2 order-2 lg:order-1 hidden">
+                <h2 class="text-4xl font-extrabold text-gray-800 mb-6 border-b-4 border-gray-200 pb-3">Order Now</h2>
+                <div id="pizza-menu" class="space-y-12">
+                    <!-- Pizza Category Sections or Login prompt will be injected here by renderMenu() -->
+                </div>
+            </section>
+
+            <!-- 2. Cart & Order History Sidebar (Visible with Menu on 'menu' page) -->
+            <aside id="cart-aside" class="lg:col-span-1 space-y-8 sticky top-20 h-fit order-1 lg:order-2 hidden">
+                
+                <!-- Live Tracking Prompt -->
+                <div id="live-tracking-prompt"></div>
+
+                <!-- Order Cart -->
+                <div class="bg-white p-6 rounded-xl shadow-2xl border-t-4 border-gominus-red">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex justify-between items-center">
+                        Your Order 
+                        <span id="cart-count" class="bg-gominus-red text-white text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full">0</span>
+                    </h2>
+                    
+                    <div id="cart-items" class="min-h-[100px] max-h-80 overflow-y-auto">
+                        <!-- Cart items will be rendered here -->
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t-2 border-gray-200 flex justify-between items-center">
+                        <span class="text-xl font-bold text-gray-900">Total:</span>
+                        <span id="cart-total" class="text-3xl font-black text-gominus-red">₹0</span>
+                    </div>
+
+                    <button id="place-order-btn" onclick="placeOrder()" disabled
+                            class="w-full mt-6 py-3 bg-gominus-green text-white text-lg font-bold rounded-full shadow-lg hover:bg-gominus-blue transition transform hover:scale-[1.01] active:scale-100 disabled:bg-gray-400 disabled:shadow-none disabled:cursor-not-allowed">
+                        Place Order
+                    </button>
+                </div>
+
+                <!-- Past Orders History -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-gominus-blue">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Past Orders (Mocked)</h2>
+                    <div id="past-orders-list" class="max-h-96 overflow-y-auto space-y-4">
+                        <p class="text-gray-500 italic p-4">Loading history via API...</p>
+                        <!-- Past orders will be displayed here, mocked on client-side -->
+                    </div>
+                </div>
+
+            </aside>
+            
+            <!-- 3. Payment Section (Visible on 'payment' page) -->
+            <section id="payment-section" class="lg:col-span-3 hidden">
+                <div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-2xl border-t-8 border-gominus-red">
+                    <h2 class="text-4xl font-extrabold text-gominus-red mb-4">Select Payment Method</h2>
+                    <p class="text-gray-600 mb-8 text-lg">
+                        Order Total: <span id="payment-total-display" class="font-black text-gominus-green"></span>
+                    </p>
+
+                    <div class="space-y-6">
+                        <!-- Credit Card Option -->
+                        <div class="border border-gray-200 p-5 rounded-lg">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center">
+                                <span class="mr-2">💳</span> Credit / Debit Card
+                            </h3>
+                            <input type="text" placeholder="Card Number" class="w-full p-3 border rounded-lg mb-2">
+                            <div class="flex space-x-2">
+                                <input type="text" placeholder="MM/YY" class="w-1/3 p-3 border rounded-lg">
+                                <input type="text" placeholder="CVV" class="w-1/3 p-3 border rounded-lg">
+                                <input type="text" placeholder="Name on Card" class="w-1/3 p-3 border rounded-lg">
+                            </div>
+                            <button onclick="completePayment('Credit Card')"
+                                    class="w-full mt-4 py-3 bg-gominus-blue text-white font-semibold rounded-lg hover:bg-gominus-red transition">
+                                Pay with Card
+                            </button>
+                        </div>
+                        
+                        <!-- UPI Option (Updated to specific apps) -->
+                        <div class="border border-gray-200 p-5 rounded-lg">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                                <span class="mr-2">📲</span> UPI Payment Options
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="completePayment('Paytm UPI')" 
+                                        class="py-3 px-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition shadow-md">
+                                    Paytm UPI
+                                </button>
+                                <button onclick="completePayment('PhonePe UPI')" 
+                                        class="py-3 px-2 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 transition shadow-md">
+                                    PhonePe UPI
+                                </button>
+                                <button onclick="completePayment('Google Pay UPI')" 
+                                        class="py-3 px-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition shadow-md">
+                                    Google Pay UPI
+                                </button>
+                                <button onclick="completePayment('Pop UPI / Other')" 
+                                        class="py-3 px-2 bg-gray-500 text-white font-semibold rounded-lg hover:bg-gray-600 transition shadow-md">
+                                    Pop UPI / Other
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Cash on Delivery Option -->
+                        <div class="border border-gray-200 p-5 rounded-lg bg-gominus-gray">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center">
+                                <span class="mr-2">💵</span> Cash on Delivery
+                            </h3>
+                            <button onclick="completePayment('Cash on Delivery')"
+                                    class="w-full py-3 bg-gray-500 text-white font-semibold rounded-lg hover:bg-gray-700 transition">
+                                Select COD
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="navigateTo('menu')" class="mt-8 text-gominus-blue hover:text-gominus-red font-semibold">
+                        ← Back to Cart
+                    </button>
+                </div>
+            </section>
+            
+            <!-- 4. Tracking Section (Visible on 'tracking' page) -->
+            <section id="tracking-section" class="lg:col-span-3 hidden">
+                 
+                 <!-- Celebration Banner (Confetti injected here by JS) -->
+                <div id="celebration-banner" class="fixed inset-0 z-40 pointer-events-none hidden">
+                    <!-- Confetti elements and DELIVERED text will be dynamically inserted here -->
+                </div>
+
+                <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-2xl border-t-8 border-gominus-blue">
+                    <h2 class="text-4xl font-extrabold text-gray-800 mb-2">Order Tracking</h2>
+                    <p class="text-gominus-blue text-lg font-semibold mb-6">Order ID: <span id="tracking-order-id"></span></p>
+
+                    <!-- Progress Bar -->
+                    <div id="tracker-progress-bar" class="w-full h-3 bg-gray-200 rounded-full mb-6">
+                        <div id="progress-indicator" class="h-3 bg-gominus-green rounded-full transition-all duration-1000 ease-linear" style="width: 0%;"></div>
+                    </div>
+
+                    <!-- Timer and Status -->
+                    <div class="text-center p-6 bg-gominus-red/10 rounded-lg mb-6">
+                        <p class="text-xl font-semibold text-gominus-red">Estimated Delivery Time:</p>
+                        <p id="delivery-timer" class="text-5xl font-black text-gominus-red my-2">--:-- remaining</p>
+                        <p class="text-sm text-gray-600">(Total delivery time mocked at ${DELIVERY_TIME_MINUTES} minutes)</p>
+                    </div>
+
+                    <!-- Map Simulation (Now a DIV for guaranteed content display) -->
+                    <div id="delivery-map-visual" class="border-4 border-gominus-blue rounded-xl overflow-hidden shadow-2xl relative text-white">
+                        <!-- Content will be injected by JS using CSS/Emoji art -->
+                    </div>
+                    
+                    <div class="p-4 bg-gominus-blue text-white font-semibold text-center mt-0 -mb-4 rounded-b-xl shadow-md">
+                        <p id="map-status">Order initialization...</p>
+                    </div>
+                    
+                    <!-- FAST FORWARD CONTROL (For Demos) -->
+                    <div class="mt-8 p-4 bg-gominus-gray rounded-xl border-t border-gray-300">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Demo Control (Fast Forward)</h3>
+                        <p class="text-sm text-gray-600 mb-3">Manually set the elapsed time in seconds (max: ${TOTAL_DELIVERY_TIME_SECONDS}s).</p>
+                        <div class="flex space-x-2">
+                            <input type="number" id="fast-forward-input" 
+                                   placeholder="Elapsed Seconds (e.g., 600)" 
+                                   min="0" max="${TOTAL_DELIVERY_TIME_SECONDS}"
+                                   class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-gominus-blue focus:border-gominus-blue">
+                            <button onclick="fastForward()" 
+                                    class="py-3 px-6 bg-gominus-red text-white font-bold rounded-lg hover:bg-gominus-blue transition">
+                                Fast
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button onclick="fastForwardByPercentage(0.1)" class="text-xs bg-white text-gray-700 py-1 px-2 rounded border hover:bg-gray-100">10% (180s)</button>
+                            <button onclick="fastForwardByPercentage(0.33)" class="text-xs bg-white text-gray-700 py-1 px-2 rounded border hover:bg-gray-100">Stage 2 Prep (600s)</button>
+                            <button onclick="fastForwardByPercentage(0.67)" class="text-xs bg-white text-gray-700 py-1 px-2 rounded border hover:bg-gray-100">Stage 3 Delivery (1200s)</button>
+                            <button onclick="fastForwardByPercentage(1)" class="text-xs bg-white text-gray-700 py-1 px-2 rounded border hover:bg-gray-100">DELIVERED (1800s)</button>
+                        </div>
+                    </div>
+                    <!-- END FAST FORWARD CONTROL -->
+
+
+                    <div class="mt-8 text-center">
+                         <button onclick="navigateTo('menu')" class="py-3 px-8 bg-gray-400 text-white font-semibold rounded-full hover:bg-gray-600 transition">
+                            Back to Menu
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    <script>
+        // Helper function for quick percentage jumps (for demo buttons)
+        function fastForwardByPercentage(percent) {
+            const seconds = Math.round(TOTAL_DELIVERY_TIME_SECONDS * percent);
+            document.getElementById('fast-forward-input').value = seconds;
+            fastForward();
+        }
+        window.fastForwardByPercentage = fastForwardByPercentage;
+    </script>
+</body>
+</html>
